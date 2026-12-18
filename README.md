@@ -9,8 +9,22 @@
 
 - **Color:** green below 50% of your fullest limit, yellow from 50%, red from 80%.
 - **Camouflage:** after 3 seconds alone it fades to 15% and lets clicks through. Move the mouse to it to bring it back.
-- **Click** for the overview, **drag** to move it.
+- **Click** for the overview, **drag** to move it. Each card shows its limits; **Usage & models** opens today's and the last 7 days' tokens and estimated cost, with a per-model table.
 - **Tray icon:** refresh, lock position, camouflage on/off, refresh interval, start with Windows, pair phone, quit.
+
+### How fresh the numbers are
+
+You should not need **Refresh**. Each source updates on its own:
+
+| What | Updates |
+| --- | --- |
+| Claude Code and Codex tokens, Codex limits | about 1 second after the tool writes to its log |
+| Claude Code limits | every minute while you use Claude Code, every 3 minutes otherwise |
+| Antigravity quota | every 15 seconds while Antigravity is running |
+| Everything else | on the tray's refresh interval (60 seconds by default) |
+| Phone | within about 5–10 seconds of a change on the PC |
+
+If Anthropic answers "too many requests", Gauge waits as long as it asks, and at least 5 minutes, doubling each time up to 30 minutes, and says so on the card. **Refresh** does not skip that wait, since asking again early only makes it longer.
 
 ```powershell
 npm run dev
@@ -50,12 +64,24 @@ vercel integration add upstash/upstash-kv
 vercel deploy --prod
 ```
 
+To deploy automatically on every push to `main`, connect the repository once (Vercel's GitHub app must have access to it):
+
+```powershell
+vercel git connect
+```
+
 In the widget: **Phone**, paste the `https://…vercel.app` address, **Save**, then scan the code with your phone.
 
 - Android (Chrome): menu, **Add to Home screen**.
 - iPhone (Safari): after scanning, tap Share, then **Add to Home Screen**. The app opens already paired; nothing to paste. (If it ever asks, tap **Copy pairing code** in Safari and paste it in the app.)
 
-Anyone who has the pairing code can see your usage numbers. **Disconnect all phones** issues a new one.
+Anyone who has the pairing code can see your usage numbers. **Disconnect all phones** issues a new one. In the browser the code sits after `#` in the address, which browsers never send to the server; that is how **Add to Home Screen** carries it into the installed app.
+
+The phone app's icon is drawn in `apps/web/public/logo.svg`. After changing it, render the icon files again:
+
+```powershell
+node apps/web/scripts/icons.mjs
+```
 
 ## Providers
 
@@ -65,7 +91,7 @@ Open the overview and choose **Providers** (or tray → **Providers…**). Each 
 | --- | --- | --- | --- |
 | Claude Code | none | 5-hour and weekly limits, tokens, cost | `~/.claude/projects` logs; limits via the login Claude Code stored (undocumented), kept fresh as described below |
 | Codex | none | 5-hour and weekly limits, tokens, cost | `~/.codex/sessions` logs, as of your last Codex turn |
-| Antigravity | none | weekly quota per model group | the running Antigravity app (undocumented); last reading when closed |
+| Antigravity | none | weekly quota per model group | the running Antigravity app (undocumented), read every 15 seconds; last reading when closed |
 | Cursor | be signed in to Cursor | included usage, on-demand spend | Cursor's stored login and its dashboard endpoint (undocumented) |
 | GitHub Copilot | pick your plan; `gh auth refresh -s user` **or** a fine-grained token with **Plan: read** | premium requests this month | GitHub billing API. Only plans you pay for yourself, not through an organization |
 | Ollama | none (optional server address) | installed and loaded models | local Ollama server; it has no limits |
