@@ -1,6 +1,9 @@
-# Gauge
+<h1 align="center">
+  <img src="apps/desktop/resources/icon.png" alt="Gauge mascot" width="64" valign="middle">
+  Gauge
+</h1>
 
-A floating chameleon that shows how much of your Claude Code, Codex and Antigravity limits you have used, on your PC and on your phone.
+<p align="center">A floating chameleon that shows how much of your Claude Code, Codex and Antigravity limits you have used, on your PC and on your phone.</p>
 
 ## Use the widget
 
