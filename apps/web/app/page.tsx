@@ -9,25 +9,41 @@ const CACHE = 'gauge.snapshot'
 /** Accepts the whole pairing link or just the code after "#k=". */
 const readSecret = (text: string) => text.trim().match(/(?:^|#k=)([A-Za-z0-9_-]{43})$/)?.[1] ?? null
 
+/** True inside the app opened from the home screen, as opposed to a browser tab. */
+const isInstalled = () => Boolean((navigator as { standalone?: boolean }).standalone) || matchMedia('(display-mode: standalone)').matches
+const isIOS = () => /iPhone|iPad|iPod/.test(navigator.userAgent)
+
 export default function Page() {
   const [secret, setSecret] = useState<string | null>(null)
   const [snapshot, setSnapshot] = useState<Snapshot | null>(null)
   const [message, setMessage] = useState('')
   const [now, setNow] = useState(0)
   const [ready, setReady] = useState(false)
+  const [addHint, setAddHint] = useState(false)
   /** generatedAt of the copy on screen; lets the server answer 304 when nothing changed */
   const seen = useRef(0)
+  const loading = useRef(false)
 
   useEffect(() => {
     const pair = () => {
+      const installed = isInstalled()
       const fromLink = readSecret(location.hash)
       if (fromLink) {
+        // a different code is a new pairing: drop the old copy
+        if (localStorage.getItem(KEY) !== fromLink) localStorage.removeItem(CACHE)
         localStorage.setItem(KEY, fromLink)
-        localStorage.removeItem(CACHE)
-        // keep the secret out of the address bar and history
-        history.replaceState(null, '', location.pathname)
       }
-      setSecret(localStorage.getItem(KEY))
+      const stored = localStorage.getItem(KEY)
+      if (installed) {
+        // the installed app keeps its own copy: keep the secret out of the address bar and history
+        if (fromLink) history.replaceState(null, '', location.pathname)
+      } else if (stored && !fromLink) {
+        // in the browser the code stays in the address after "#", which is never sent to the server,
+        // so "Add to Home Screen" carries it into the installed app and nothing has to be pasted
+        history.replaceState(null, '', `${location.pathname}#k=${stored}`)
+      }
+      setSecret(stored)
+      setAddHint(!installed && isIOS() && Boolean(stored))
     }
     pair()
     try {
@@ -43,7 +59,8 @@ export default function Page() {
   }, [])
 
   const load = useCallback(async () => {
-    if (!secret) return
+    if (!secret || loading.current) return // a slow request must not stack up with the next poll
+    loading.current = true
     try {
       const since = seen.current ? `?since=${seen.current}` : ''
       const res = await fetch(`/api/snapshot${since}`, { headers: { authorization: `Bearer ${secret}` }, cache: 'no-store' })
@@ -58,6 +75,8 @@ export default function Page() {
       else setMessage(`Could not load (HTTP ${res.status}).`)
     } catch {
       setMessage('You are offline. Showing the last copy.')
+    } finally {
+      loading.current = false
     }
     setNow(Date.now())
   }, [secret])
@@ -95,6 +114,7 @@ export default function Page() {
       </header>
 
       {message && <p className="note">{message}</p>}
+      {addHint && <p className="note">Paired. Now tap Share, then Add to Home Screen. The app opens already connected.</p>}
 
       {!secret && (
         <section className="card">
@@ -108,6 +128,8 @@ export default function Page() {
               if (!value) return setMessage('That is not a Gauge pairing link.')
               localStorage.setItem(KEY, value)
               setSecret(value)
+              setAddHint(!isInstalled() && isIOS())
+              if (!isInstalled()) history.replaceState(null, '', `${location.pathname}#k=${value}`)
               setMessage('')
             }}
           >
@@ -128,6 +150,8 @@ export default function Page() {
             onClick={() => {
               localStorage.removeItem(KEY)
               localStorage.removeItem(CACHE)
+              history.replaceState(null, '', location.pathname)
+              setAddHint(false)
               setSecret(null)
               setSnapshot(null)
               setMessage('')

@@ -53,7 +53,7 @@ vercel deploy --prod
 In the widget: **Phone**, paste the `https://…vercel.app` address, **Save**, then scan the code with your phone.
 
 - Android (Chrome): menu, **Add to Home screen**.
-- iPhone (Safari): tap **Copy pairing code**, then Share, **Add to Home Screen**, open it and paste the code.
+- iPhone (Safari): after scanning, tap Share, then **Add to Home Screen**. The app opens already paired; nothing to paste. (If it ever asks, tap **Copy pairing code** in Safari and paste it in the app.)
 
 Anyone who has the pairing code can see your usage numbers. **Disconnect all phones** issues a new one.
 

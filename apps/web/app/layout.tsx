@@ -7,7 +7,7 @@ export const metadata: Metadata = {
   title: 'Gauge',
   description: 'AI usage limits from your PC',
   appleWebApp: { capable: true, title: 'Gauge', statusBarStyle: 'black-translucent' },
-  icons: { icon: '/icon-192.png', apple: '/apple-touch-icon.png' },
+  icons: { icon: [{ url: '/favicon.png', sizes: '48x48', type: 'image/png' }, { url: '/icon-192.png', sizes: '192x192', type: 'image/png' }], apple: '/apple-touch-icon.png' },
   robots: { index: false }
 }
 
