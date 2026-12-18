@@ -36,9 +36,9 @@ button:disabled { opacity: 0.5; cursor: default; }
 ::-webkit-scrollbar-thumb {
   border-radius: 99px;
   border: 1px solid transparent;
-  background: linear-gradient(180deg, rgba(79, 191, 107, 0.45), rgba(111, 168, 160, 0.45)) padding-box;
-  box-shadow: inset 0 0 4px rgba(79, 191, 107, 0.6);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.35), rgba(160, 160, 160, 0.35)) padding-box;
+  box-shadow: inset 0 0 4px rgba(255, 255, 255, 0.5);
 }
 ::-webkit-scrollbar-thumb:hover, ::-webkit-scrollbar-thumb:active {
-  background: linear-gradient(180deg, #4fbf6b, #6fa8a0) padding-box;
+  background: linear-gradient(180deg, #f2f2f2, #a8a8a8) padding-box;
 }
