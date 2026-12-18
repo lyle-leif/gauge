@@ -4,7 +4,7 @@ import { parseSnapshot } from '@gauge/shared/validate'
 
 const TTL = 30 * 24 * 3600
 const MAX_BYTES = 64 * 1024
-const PER_MINUTE = 60
+const PER_MINUTE = 120
 
 const reply = (body: unknown, status = 200) => Response.json(body, { status, headers: { 'Cache-Control': 'no-store' } })
 
@@ -22,9 +22,13 @@ async function authorize(request: Request): Promise<{ store: Store; key: string 
 export async function GET(request: Request) {
   const auth = await authorize(request)
   if (auth instanceof Response) return auth
-  const snapshot = await auth.store.get(auth.key)
+  const snapshot = (await auth.store.get(auth.key)) as { generatedAt?: number } | null
   // an unknown secret and a PC that has not synced yet look the same
-  return snapshot ? reply(snapshot) : reply({ error: 'nothing synced yet' }, 404)
+  if (!snapshot) return reply({ error: 'nothing synced yet' }, 404)
+  // the phone already has this copy
+  const since = new URL(request.url).searchParams.get('since')
+  if (since && Number(since) === snapshot.generatedAt) return new Response(null, { status: 304, headers: { 'Cache-Control': 'no-store' } })
+  return reply(snapshot)
 }
 
 export async function PUT(request: Request) {

@@ -1,7 +1,7 @@
 'use client'
 
 import { Chameleon, Overview, fmtDuration, moodFor, worstLimit, type Snapshot } from '@gauge/shared'
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 
 const KEY = 'gauge.secret'
 const CACHE = 'gauge.snapshot'
@@ -15,6 +15,8 @@ export default function Page() {
   const [message, setMessage] = useState('')
   const [now, setNow] = useState(0)
   const [ready, setReady] = useState(false)
+  /** generatedAt of the copy on screen; lets the server answer 304 when nothing changed */
+  const seen = useRef(0)
 
   useEffect(() => {
     const pair = () => {
@@ -43,9 +45,12 @@ export default function Page() {
   const load = useCallback(async () => {
     if (!secret) return
     try {
-      const res = await fetch('/api/snapshot', { headers: { authorization: `Bearer ${secret}` }, cache: 'no-store' })
-      if (res.ok) {
+      const since = seen.current ? `?since=${seen.current}` : ''
+      const res = await fetch(`/api/snapshot${since}`, { headers: { authorization: `Bearer ${secret}` }, cache: 'no-store' })
+      if (res.status === 304) setMessage('')
+      else if (res.ok) {
         const next = (await res.json()) as Snapshot
+        seen.current = next.generatedAt
         setSnapshot(next)
         localStorage.setItem(CACHE, JSON.stringify(next))
         setMessage('')
@@ -58,8 +63,9 @@ export default function Page() {
   }, [secret])
 
   useEffect(() => {
+    seen.current = 0 // a new pairing must fetch a full copy
     void load()
-    const timer = setInterval(() => document.visibilityState === 'visible' && void load(), 60000)
+    const timer = setInterval(() => document.visibilityState === 'visible' && void load(), 5000)
     const onVisible = () => document.visibilityState === 'visible' && void load()
     document.addEventListener('visibilitychange', onVisible)
     return () => {

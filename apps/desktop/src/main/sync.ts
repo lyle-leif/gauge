@@ -34,21 +34,53 @@ function request(method: 'PUT' | 'DELETE', webUrl: string, secret: string, body?
   })
 }
 
-/** Uploads the aggregate numbers only; a Snapshot holds no prompts, paths or logins. */
-export async function push(snapshot: Snapshot) {
+const MIN_GAP = 5000
+const HEARTBEAT = 55000
+
+let pending: Snapshot | null = null
+let timer: NodeJS.Timeout | undefined
+let lastSent = ''
+let lastSentAt = 0
+
+/** The snapshot without its timestamp, so only real changes count. */
+const fingerprint = (snapshot: Snapshot) => JSON.stringify({ ...snapshot, generatedAt: 0 })
+
+/** Uploads the aggregate numbers only; a Snapshot holds no prompts, paths or logins. Sends changes within a few seconds. */
+export function push(snapshot: Snapshot) {
+  pending = snapshot
+  schedule()
+}
+
+function schedule() {
+  if (timer) return
+  timer = setTimeout(() => {
+    timer = undefined
+    void send()
+  }, Math.max(0, nextTry - Date.now()))
+}
+
+async function send() {
+  const snapshot = pending
   const { webUrl } = getConfig()
   const secret = getSecret()
-  if (!webUrl || !secret || Date.now() < nextTry) return
+  if (!snapshot || !webUrl || !secret) return
+  pending = null
+  const print = fingerprint(snapshot)
+  if (print === lastSent && Date.now() - lastSentAt < HEARTBEAT) return
   try {
     const res = await request('PUT', webUrl, secret, snapshot)
     if (!res.ok) throw new Error(`HTTP ${res.status}`)
     failures = 0
-    nextTry = Date.now() + 55000
+    nextTry = Date.now() + MIN_GAP
+    lastSent = print
+    lastSentAt = Date.now()
     status = `Synced at ${new Date().toLocaleTimeString()}`
   } catch (error) {
     failures++
     nextTry = Date.now() + Math.min(15 * 60000, 30000 * 2 ** failures)
     status = `Sync failed (${error instanceof Error ? error.message : 'error'}). Will retry.`
+    pending ??= snapshot
+    schedule()
   }
 }
 
@@ -66,6 +98,7 @@ export function setWebUrl(input: string): boolean {
   if (webUrl === null) return false
   setConfig({ webUrl })
   nextTry = 0
+  lastSent = ''
   status = 'Waiting for first sync'
   return true
 }
@@ -78,5 +111,6 @@ export async function revoke() {
   if (webUrl && old) removed = await request('DELETE', webUrl, old).then((r) => r.ok, () => false)
   newSecret()
   nextTry = 0
+  lastSent = ''
   status = removed ? 'Old phones disconnected. Scan the new code.' : 'New code made, but the old uploaded copy could not be deleted; it expires in 30 days.'
 }
