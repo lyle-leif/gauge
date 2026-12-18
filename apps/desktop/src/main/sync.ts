@@ -59,7 +59,11 @@ function schedule() {
   }, Math.max(0, nextTry - Date.now()))
 }
 
+let sending = false
+
 async function send() {
+  // never run two uploads at once; the newest `pending` goes out when this one ends
+  if (sending) return
   const snapshot = pending
   const { webUrl } = getConfig()
   const secret = getSecret()
@@ -67,6 +71,7 @@ async function send() {
   pending = null
   const print = fingerprint(snapshot)
   if (print === lastSent && Date.now() - lastSentAt < HEARTBEAT) return
+  sending = true
   try {
     const res = await request('PUT', webUrl, secret, snapshot)
     if (!res.ok) throw new Error(`HTTP ${res.status}`)
@@ -80,7 +85,9 @@ async function send() {
     nextTry = Date.now() + Math.min(15 * 60000, 30000 * 2 ** failures)
     status = `Sync failed (${error instanceof Error ? error.message : 'error'}). Will retry.`
     pending ??= snapshot
-    schedule()
+  } finally {
+    sending = false
+    if (pending) schedule()
   }
 }
 
