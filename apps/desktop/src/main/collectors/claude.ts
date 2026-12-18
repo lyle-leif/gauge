@@ -25,8 +25,19 @@ let plan: string | null = null
 let note: string | null = null
 let nextFetch = 0
 let lastFetchAt = 0
-/** set when the server answered "too many requests": activity must not shorten this wait */
+/** set when the server answered "too many requests": activity and Refresh must not shorten this wait */
 let backoffUntil = 0
+/** "too many requests" answers in a row; each one doubles the wait */
+let strikes = 0
+
+/** How long to wait after a 429: what the server asks for, but at least 5, 10, 20, then 30 minutes. */
+function backoffFor(res: Response) {
+  const header = res.headers.get('retry-after')
+  const seconds = header === null ? NaN : Number(header)
+  const asked = Number.isFinite(seconds) ? seconds * 1000 : header ? Date.parse(header) - Date.now() : 0
+  strikes++
+  return Math.max(Number.isFinite(asked) ? asked : 0, Math.min(30, 5 * 2 ** (strikes - 1)) * 60000)
+}
 /** the account the values above belong to */
 let owner: string | null = null
 
@@ -70,7 +81,7 @@ function renewLogin(expiresAt: number) {
       if (login?.expiresAt === expiresAt && expiresAt > Date.now()) nextRenew = Math.min(nextRenew, expiresAt)
       renewing = false
       // read the renewed login straight away
-      nextFetch = 0
+      nextFetch = backoffUntil
       onRenewed?.()
     }
   )
@@ -108,11 +119,17 @@ async function fetchLimits(
       headers: { authorization: `Bearer ${oauth.accessToken}`, 'anthropic-beta': 'oauth-2025-04-20' },
       signal: AbortSignal.timeout(10000)
     })
-    if (!res.ok) {
-      note = `Could not read limits (HTTP ${res.status}).`
-      if (res.status === 429) nextFetch = backoffUntil = Date.now() + 10 * 60000
+    if (res.status === 429) {
+      nextFetch = backoffUntil = Date.now() + backoffFor(res)
+      const minutes = Math.max(1, Math.round((backoffUntil - Date.now()) / 60000))
+      note = `Anthropic asked Gauge to slow down. Limits update again in about ${minutes} minute${minutes === 1 ? '' : 's'}.`
       return
     }
+    if (!res.ok) {
+      note = `Could not read limits (HTTP ${res.status}).`
+      return
+    }
+    strikes = 0
     const body = (await res.json()) as Record<string, { utilization?: number | null; resets_at?: string | null } | null>
     limits = Object.entries(WINDOWS).flatMap(([key, label]) => {
       const w = body[key]
@@ -127,8 +144,9 @@ async function fetchLimits(
   }
 }
 
+/** Refresh reads the limits straight away, unless Anthropic asked us to wait: asking anyway makes the wait longer. */
 export const refreshClaudeNow = () => {
-  nextFetch = backoffUntil = 0
+  nextFetch = backoffUntil
 }
 
 /**
@@ -136,7 +154,8 @@ export const refreshClaudeNow = () => {
  * Returns how long until a read is allowed, or null while the server asked us to back off.
  */
 export function claudeActive(): number | null {
-  if (Date.now() < backoffUntil) return null
+  // after a recent 429, stay at the slower pace until a read succeeds again
+  if (Date.now() < backoffUntil || strikes > 0) return null
   nextFetch = Math.min(nextFetch, lastFetchAt + 60000)
   return Math.max(0, nextFetch - Date.now())
 }
@@ -153,7 +172,7 @@ export async function collectClaude(renew = true): Promise<ToolSnapshot> {
     ;({ limits, limitsAsOf } = account ? storedLimits('claude', account) : { limits: [], limitsAsOf: null })
     plan = null
     note = null
-    nextFetch = 0
+    nextFetch = backoffUntil
     // a different login: it may need renewing straight away
     nextRenew = 0
   }
