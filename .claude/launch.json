@@ -1,0 +1,6 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    { "name": "gauge-web", "runtimeExecutable": "npm", "runtimeArgs": ["run", "start", "-w", "@gauge/web"], "port": 3000 }
+  ]
+}

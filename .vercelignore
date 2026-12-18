@@ -1,0 +1,9 @@
+node_modules
+**/node_modules
+apps/desktop/dist
+apps/desktop/out
+apps/desktop/art
+apps/desktop/resources
+.claude
+.env.local
+apps/web/.next

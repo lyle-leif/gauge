@@ -1,0 +1,8 @@
+{
+  "name": "@gauge/shared",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "exports": { ".": "./src/index.ts", "./validate": "./src/validate.ts", "./styles.css": "./src/styles.css" },
+  "peerDependencies": { "react": "^19.0.0" }
+}

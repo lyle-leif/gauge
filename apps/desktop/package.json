@@ -1,0 +1,51 @@
+{
+  "name": "@gauge/desktop",
+  "productName": "Gauge",
+  "version": "1.0.0",
+  "description": "Floating AI usage widget",
+  "author": "Gauge",
+  "private": true,
+  "type": "module",
+  "main": "out/main/index.js",
+  "scripts": {
+    "dev": "electron-vite dev",
+    "check": "tsc -p tsconfig.json",
+    "compile": "electron-vite build",
+    "build": "electron-vite build && electron-builder --win nsis"
+  },
+  "devDependencies": {
+    "@types/qrcode": "^1.5.6",
+    "@vitejs/plugin-react": "^6.3.1",
+    "electron": "^45.8.1",
+    "electron-builder": "^26.18.0",
+    "electron-vite": "^6.0.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "vite": "^8.4.4",
+    "qrcode": "^1.5.4"
+  },
+  "build": {
+    "appId": "local.gauge.widget",
+    "productName": "Gauge",
+    "electronVersion": "45.8.1",
+    "files": [
+      "out/**",
+      "package.json"
+    ],
+    "directories": {
+      "output": "dist"
+    },
+    "asarUnpack": [
+      "out/main/chunks/*.png",
+      "resources/**"
+    ],
+    "win": {
+      "icon": "resources/icon.png",
+      "target": "nsis"
+    },
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false
+    }
+  }
+}

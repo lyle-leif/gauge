@@ -1,0 +1,23 @@
+{
+  "name": "gauge",
+  "private": true,
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "dev": "npm run dev -w @gauge/desktop",
+    "dev:web": "npm run dev -w @gauge/web",
+    "build": "npm run build -w @gauge/desktop",
+    "check": "npm run check --workspaces --if-present",
+    "snapshot": "tsx apps/desktop/scripts/snapshot.ts"
+  },
+  "devDependencies": {
+    "@types/node": "^24.19.5",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "sharp": "^0.35.6",
+    "tsx": "^4.23.16",
+    "typescript": "~5.9"
+  }
+}
