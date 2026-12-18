@@ -24,6 +24,9 @@ let limitsAsOf: number | null = null
 let plan: string | null = null
 let note: string | null = null
 let nextFetch = 0
+let lastFetchAt = 0
+/** set when the server answered "too many requests": activity must not shorten this wait */
+let backoffUntil = 0
 /** the account the values above belong to */
 let owner: string | null = null
 
@@ -79,7 +82,8 @@ async function fetchLimits(
   account: string | null
 ) {
   if (Date.now() < nextFetch) return
-  nextFetch = Date.now() + 3 * 60000
+  lastFetchAt = Date.now()
+  nextFetch = lastFetchAt + 3 * 60000
   try {
     plan = oauth?.subscriptionType ?? null
     if (!oauth?.accessToken) {
@@ -106,7 +110,7 @@ async function fetchLimits(
     })
     if (!res.ok) {
       note = `Could not read limits (HTTP ${res.status}).`
-      if (res.status === 429) nextFetch = Date.now() + 10 * 60000
+      if (res.status === 429) nextFetch = backoffUntil = Date.now() + 10 * 60000
       return
     }
     const body = (await res.json()) as Record<string, { utilization?: number | null; resets_at?: string | null } | null>
@@ -124,7 +128,17 @@ async function fetchLimits(
 }
 
 export const refreshClaudeNow = () => {
-  nextFetch = 0
+  nextFetch = backoffUntil = 0
+}
+
+/**
+ * Claude Code is being used: read the limits again after 1 minute instead of 3, so they follow along.
+ * Returns how long until a read is allowed, or null while the server asked us to back off.
+ */
+export function claudeActive(): number | null {
+  if (Date.now() < backoffUntil) return null
+  nextFetch = Math.min(nextFetch, lastFetchAt + 60000)
+  return Math.max(0, nextFetch - Date.now())
 }
 
 export async function collectClaude(renew = true): Promise<ToolSnapshot> {

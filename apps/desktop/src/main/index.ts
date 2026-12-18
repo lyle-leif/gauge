@@ -5,7 +5,7 @@ import type { Snapshot } from '@gauge/shared'
 import { hideAccount, initAccounts, listAccounts, renameAccount } from './accounts'
 import { addonProviders, addonsDir, ensureAddonsDir } from './addons'
 import { collect, type CollectEnv, type ProviderRun } from './collect'
-import { claudeLogDir, refreshClaudeNow, whenRenewed } from './collectors/claude'
+import { claudeActive, claudeLogDir, refreshClaudeNow, whenRenewed } from './collectors/claude'
 import { codexLogDirs } from './collectors/codex'
 import { builtins } from './providers'
 import type { Provider, ProviderInfo } from './providers/types'
@@ -36,15 +36,27 @@ function publish(next: Snapshot) {
   void push(next)
 }
 
-/** Puts freshly collected cards into the newest snapshot, so runs that overlap never undo each other's newer cards. */
+/** When the card on show for each tool began reading. */
+const cardStarted = new Map<string, number>()
+
+/**
+ * Puts freshly collected cards into the newest snapshot. A slow full run that began before a live
+ * run of the same tool finishes later with older numbers: it must not replace that newer card.
+ */
 function merge(result: Awaited<ReturnType<typeof collect>>, only?: string[]) {
-  const fresh = new Map(result.snapshot.tools.filter((t) => !only || only.includes(t.id)).map((t) => [t.id, t]))
+  const isNewer = (id: string) => (result.started[id] ?? 0) >= (cardStarted.get(id) ?? 0)
+  const fresh = new Map(result.snapshot.tools.filter((t) => (!only || only.includes(t.id)) && isNewer(t.id)).map((t) => [t.id, t]))
   const order = result.snapshot.tools.map((t) => t.id)
   const current = new Map((snapshot?.tools ?? []).map((t) => [t.id, t]))
   for (const [id, t] of fresh) current.set(id, t)
-  if (!only) for (const id of current.keys()) if (!order.includes(id)) current.delete(id)
+  // a tool that is no longer collected (turned off) goes, unless a newer live run brought it back
+  if (!only) for (const id of current.keys()) if (!order.includes(id) && isNewer(id)) current.delete(id)
   const tools = [...current.values()].sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id))
-  runs = only ? { ...runs, ...result.runs } : result.runs
+  const next = only ? { ...runs } : {}
+  for (const [id, run] of Object.entries(result.runs)) if (isNewer(id) || !runs[id]) next[id] = run
+  if (!only) for (const [id, run] of Object.entries(runs)) if (!isNewer(id)) next[id] = run
+  for (const id of Object.keys(result.started)) if (isNewer(id)) cardStarted.set(id, result.started[id])
+  runs = next
   publish({ ...result.snapshot, tools })
 }
 
@@ -111,7 +123,16 @@ function soon(key: string, job: () => void, ms = LIVE_MS) {
 /** New log lines show up within about a second, without waiting for the timer. */
 function watchLogs() {
   const targets: [string, () => void][] = [
-    [claudeLogDir, () => soon('claude', () => refreshTool('claude'))],
+    [
+      claudeLogDir,
+      () =>
+        soon('claude', () => {
+          const wait = claudeActive()
+          refreshTool('claude')
+          // the last burst of activity still gets a limits read once one is allowed
+          if (wait) soon('claude-limits', () => refreshTool('claude'), wait + 500)
+        })
+    ],
     ...codexLogDirs.map((dir): [string, () => void] => [dir, () => soon('codex', () => refreshTool('codex'))]),
     [addonsDir(), () => soon('addons', () => void refresh(), 10000)]
   ]
@@ -231,6 +252,10 @@ else {
     void refresh()
     restartTimer()
     watchLogs()
+    // Antigravity has no log to watch: ask its local server often while it is running
+    setInterval(() => {
+      if (runs.antigravity?.enabled) refreshTool('antigravity')
+    }, 15000)
     whenRenewed(() => refreshTool('claude'))
     // timers are late after sleep; catch up straight away
     powerMonitor.on('resume', () => void refresh())

@@ -45,11 +45,14 @@ export async function collect(
   previous: Snapshot | null,
   env: CollectEnv,
   only?: string[]
-): Promise<{ snapshot: Snapshot; runs: Record<string, ProviderRun> }> {
+): Promise<{ snapshot: Snapshot; runs: Record<string, ProviderRun>; started: Record<string, number> }> {
   const runs: Record<string, ProviderRun> = {}
+  /** when each provider began reading, so an older result never replaces a newer one */
+  const started: Record<string, number> = {}
   const results = await Promise.all(
     env.providers.map(async (provider) => {
       if (only && !only.includes(provider.id)) return previous?.tools.find((t) => t.id === provider.id) ?? null
+      started[provider.id] = Date.now()
       const detected = await provider.detect().catch(() => false)
       const enabled = env.isEnabled(provider, detected)
       if (!enabled) {
@@ -61,5 +64,5 @@ export async function collect(
       return tool
     })
   )
-  return { snapshot: { version: 1, generatedAt: Date.now(), tools: results.filter((t): t is ToolSnapshot => t !== null) }, runs }
+  return { snapshot: { version: 1, generatedAt: Date.now(), tools: results.filter((t): t is ToolSnapshot => t !== null) }, runs, started }
 }

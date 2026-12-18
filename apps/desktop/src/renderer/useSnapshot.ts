@@ -10,7 +10,7 @@ export function useSnapshot() {
       setNow(Date.now())
     })
     void window.gauge.getSnapshot().then((s) => s && setSnapshot(s))
-    const clock = setInterval(() => setNow(Date.now()), 30000)
+    const clock = setInterval(() => setNow(Date.now()), 10000)
     return () => {
       off()
       clearInterval(clock)
