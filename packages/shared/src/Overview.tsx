@@ -127,21 +127,20 @@ function ToolCard({ tool, now }: { tool: ToolSnapshot; now: number }) {
       )}
       {tool.limitsAsOf && now - tool.limitsAsOf > 10 * 60000 ? <p className="muted">Limits as of {fmtDuration(now - tool.limitsAsOf)} ago</p> : null}
       {tool.hasTokenData && (
-        <>
+        <details className="models">
+          <summary>
+            Usage &amp; models{tool.models.length > 0 && ` · ${tool.models.length}`}
+          </summary>
           <div className="stats">
             <Stat title="Today" totals={tool.today} />
             <Stat title="7 days" totals={tool.week} />
           </div>
           {tool.models.length > 0 && (
-            <details className="models">
-              <summary>
-                Models (7 days) · {tool.models.length}
-              </summary>
             <table>
               <thead>
                 <tr>
                   <th>Model</th>
-                  <th>Tokens</th>
+                  <th>7-day tokens</th>
                   <th>Est. cost</th>
                 </tr>
               </thead>
@@ -155,9 +154,8 @@ function ToolCard({ tool, now }: { tool: ToolSnapshot; now: number }) {
                 ))}
               </tbody>
             </table>
-            </details>
           )}
-        </>
+        </details>
       )}
       {tool.others && tool.others.length > 0 && <OtherAccounts accounts={tool.others} hasTokenData={tool.hasTokenData} now={now} />}
       {tool.hasTokenData && tool.earlier && totalTokens(tool.earlier.today) + totalTokens(tool.earlier.week) > 0 && (
