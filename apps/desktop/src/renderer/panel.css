@@ -29,3 +29,16 @@ button:disabled { opacity: 0.5; cursor: default; }
 .hidden-account .account-who { opacity: 0.5; }
 .badge { flex: none; font-size: 10px; padding: 0 6px; border: 1px solid #4fbf6b; border-radius: 99px; color: #4fbf6b; }
 .faint { opacity: 0.7; font-size: 11px; }
+
+::-webkit-scrollbar { width: 6px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-button { display: none; }
+::-webkit-scrollbar-thumb {
+  border-radius: 99px;
+  border: 1px solid transparent;
+  background: linear-gradient(180deg, rgba(79, 191, 107, 0.45), rgba(111, 168, 160, 0.45)) padding-box;
+  box-shadow: inset 0 0 4px rgba(79, 191, 107, 0.6);
+}
+::-webkit-scrollbar-thumb:hover, ::-webkit-scrollbar-thumb:active {
+  background: linear-gradient(180deg, #4fbf6b, #6fa8a0) padding-box;
+}

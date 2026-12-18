@@ -1,5 +1,7 @@
 html { background: var(--bg); }
 body { font-size: 15px; }
+html, body { scrollbar-width: none; }
+html::-webkit-scrollbar, body::-webkit-scrollbar { display: none; }
 main {
   max-width: 520px;
   margin: 0 auto;
