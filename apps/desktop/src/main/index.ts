@@ -9,10 +9,11 @@ import { claudeActive, claudeLogDir, refreshClaudeNow, whenRenewed } from './col
 import { codexLogDirs } from './collectors/codex'
 import { builtins } from './providers'
 import type { Provider, ProviderInfo } from './providers/types'
+import { startWithWindowsByDefault, startedInBackground } from './startup'
 import { getConfig, loadSnapshot, providerSettings, providerState, saveSnapshot, setProviderEnabled, setProviderSetting } from './store'
 import { phoneInfo, push, revoke, setWebUrl } from './sync'
 import { createTray, updateTrayMenu } from './tray'
-import { createWindows, dragEnd, dragMove, dragStart, hidePanel, markQuitting, mascot, panel, showPanel } from './windows'
+import { createWindows, dragEnd, dragMove, dragStart, hidePanel, markQuitting, mascot, panel, showAll, showPanel } from './windows'
 
 let snapshot: Snapshot | null = null
 let runs: Record<string, ProviderRun> = {}
@@ -196,7 +197,7 @@ function openProviders() {
 
 if (!app.requestSingleInstanceLock()) app.quit()
 else {
-  app.on('second-instance', () => showPanel())
+  app.on('second-instance', () => showAll())
   // the widget lives in the tray; closing a window must not quit it
   app.on('window-all-closed', () => {})
   app.on('before-quit', markQuitting)
@@ -247,7 +248,8 @@ else {
     ipcMain.on('drag-end', dragEnd)
     ipcMain.on('close-panel', hidePanel)
 
-    createWindows()
+    startWithWindowsByDefault()
+    createWindows(startedInBackground)
     createTray({ refresh: () => void manualRefresh(), pairPhone, openProviders, openAddonsFolder: () => void shell.openPath(addonsDir()), restartTimer })
     void refresh()
     restartTimer()

@@ -141,6 +141,8 @@ async function fetchLimits(
     if (account) saveLimits('claude', account, limits, limitsAsOf)
   } catch {
     note = 'Could not read limits (offline or not signed in).'
+    // Wi-Fi often comes up after Gauge does: try again sooner than usual
+    nextFetch = Math.max(backoffUntil, Date.now() + 60000)
   }
 }
 

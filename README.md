@@ -11,6 +11,7 @@
 - **Camouflage:** after 3 seconds alone it fades to 15% and lets clicks through. Move the mouse to it to bring it back.
 - **Click** for the overview, **drag** to move it. Each card shows its limits; **Usage & models** opens today's and the last 7 days' tokens and estimated cost, with a per-model table.
 - **Tray icon:** refresh, lock position, camouflage on/off, refresh interval, start with Windows, pair phone, quit.
+- **Starts by itself:** the installed app starts with Windows, hidden in the tray, so your phone stays current without opening Gauge. Click the tray icon to show the chameleon. To stop this, untick tray → **Start with Windows**.
 
 ### How fresh the numbers are
 
@@ -38,7 +39,7 @@ npm run build
 
 ## Phone app
 
-The PC uploads summary numbers to a small relay on Vercel, and the phone reads them. No prompts, file paths or logins are uploaded. If the PC is off, the phone shows the last copy and its age.
+The PC uploads summary numbers to a small relay on Vercel, and the phone reads them. No prompts, file paths or logins are uploaded. The PC has to be on, awake and signed in to Windows; otherwise the phone shows the last copy and its age.
 
 One-time setup, from the project folder:
 

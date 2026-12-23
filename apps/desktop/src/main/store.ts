@@ -22,6 +22,8 @@ export interface Config {
   secret: string | null
   providers: Record<string, ProviderState>
   exampleAddonWritten: boolean
+  /** "Start with Windows" was turned on once by default; after that it is the user's choice */
+  startupSet: boolean
 }
 
 const defaults: Config = {
@@ -32,7 +34,8 @@ const defaults: Config = {
   webUrl: '',
   secret: null,
   providers: {},
-  exampleAddonWritten: false
+  exampleAddonWritten: false,
+  startupSet: false
 }
 
 const file = (name: string) => join(app.getPath('userData'), name)

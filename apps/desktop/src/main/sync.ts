@@ -36,6 +36,7 @@ function request(method: 'PUT' | 'DELETE', webUrl: string, secret: string, body?
 
 const MIN_GAP = 5000
 const HEARTBEAT = 55000
+const OFFLINE_RETRY = 60000
 
 let pending: Snapshot | null = null
 let timer: NodeJS.Timeout | undefined
@@ -72,8 +73,10 @@ async function send() {
   const print = fingerprint(snapshot)
   if (print === lastSent && Date.now() - lastSentAt < HEARTBEAT) return
   sending = true
+  let answered = false
   try {
     const res = await request('PUT', webUrl, secret, snapshot)
+    answered = true
     if (!res.ok) throw new Error(`HTTP ${res.status}`)
     failures = 0
     nextTry = Date.now() + MIN_GAP
@@ -81,8 +84,9 @@ async function send() {
     lastSentAt = Date.now()
     status = `Synced at ${new Date().toLocaleTimeString()}`
   } catch (error) {
-    failures++
-    nextTry = Date.now() + Math.min(15 * 60000, 30000 * 2 ** failures)
+    // no answer usually means this PC is offline: keep trying, so the phone catches up soon after it is back
+    if (answered) failures++
+    nextTry = Date.now() + (answered ? Math.min(15 * 60000, 30000 * 2 ** failures) : OFFLINE_RETRY)
     status = `Sync failed (${error instanceof Error ? error.message : 'error'}). Will retry.`
     pending ??= snapshot
   } finally {

@@ -57,10 +57,11 @@ function startPosition() {
   return { x: workArea.x + workArea.width - MASCOT - 24, y: workArea.y + workArea.height - MASCOT - 24 }
 }
 
-export function createWindows() {
+/** With `hidden`, only the tray icon shows until the user opens Gauge. */
+export function createWindows(hidden: boolean) {
   // startup takes seconds; count idle time from when the chameleon appears, not from when this file loaded
   activeAt = Date.now()
-  mascot = create('mascot', { ...startPosition(), width: MASCOT, height: MASCOT, transparent: true, hasShadow: false, focusable: false })
+  mascot = create('mascot', { ...startPosition(), width: MASCOT, height: MASCOT, show: !hidden, transparent: true, hasShadow: false, focusable: false })
   panel = create('panel', { ...PANEL, show: false, backgroundColor: '#000000' })
   // pressing the chameleon must not close the overview: that press may be the start of a drag
   panel.on('blur', () => {
@@ -132,6 +133,12 @@ export function showPanel() {
   placePanel()
   panel.show()
   panel.focus()
+}
+
+/** Opening Gauge again while it runs, perhaps hidden in the tray. */
+export function showAll() {
+  if (!mascot.isVisible()) mascot.showInactive()
+  showPanel()
 }
 
 export function toggleMascot() {

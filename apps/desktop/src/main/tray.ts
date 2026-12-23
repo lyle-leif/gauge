@@ -1,5 +1,6 @@
 import { Menu, Tray, app, nativeImage } from 'electron'
 import trayIcon from '../../resources/tray.png?asset'
+import { setStartsWithWindows, startsWithWindows } from './startup'
 import { getConfig, setConfig, providerSettings, setProviderSetting } from './store'
 import { showPanel, toggleMascot } from './windows'
 
@@ -56,8 +57,8 @@ export function createTray(actions: {
           label: 'Start with Windows',
           type: 'checkbox',
           enabled: app.isPackaged,
-          checked: app.getLoginItemSettings().openAtLogin,
-          click: (item) => app.setLoginItemSettings({ openAtLogin: item.checked })
+          checked: startsWithWindows(),
+          click: (item) => setStartsWithWindows(item.checked)
         },
         { type: 'separator' },
         { label: 'Quit', click: () => app.quit() }
