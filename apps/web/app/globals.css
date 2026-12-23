@@ -12,3 +12,26 @@ main {
 .actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 14px; }
 .pair { display: flex; gap: 8px; margin-top: 10px; }
 .pair input { flex: 1; min-width: 0; font-size: 16px; }
+
+.splash {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  background: var(--bg);
+  font-size: 22px;
+  line-height: 28px;
+  font-weight: 600;
+  transition: opacity 0.35s ease;
+}
+.splash.done { opacity: 0; pointer-events: none; }
+.splash svg { animation: splash-pulse 1.6s ease-in-out infinite; }
+@keyframes splash-pulse { 50% { transform: scale(1.05); } }
+@media (prefers-reduced-motion: reduce) {
+  .splash { transition: none; }
+  .splash svg { animation: none; }
+}

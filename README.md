@@ -77,11 +77,13 @@ In the widget: **Phone**, paste the `https://…vercel.app` address, **Save**, t
 
 Anyone who has the pairing code can see your usage numbers. **Disconnect all phones** issues a new one. In the browser the code sits after `#` in the address, which browsers never send to the server; that is how **Add to Home Screen** carries it into the installed app.
 
-The phone app's icon is drawn in `apps/web/public/logo.svg`. After changing it, render the icon files again:
+The phone app's icon is drawn in `apps/web/public/logo.svg`, and the splash screen repeats it in `apps/web/app/Splash.tsx`. After changing it, render the icons and iPhone startup images again:
 
 ```powershell
 node apps/web/scripts/icons.mjs
 ```
+
+iPhone keeps the startup image from the moment the app was added: remove the app from the home screen and add it again to see a new one. A new deployment shows up the second time the phone app is opened, because it opens from its saved copy first.
 
 ## Providers
 
